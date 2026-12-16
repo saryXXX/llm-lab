@@ -26,7 +26,7 @@ Successfully created/updated stack - llm-lab
 Fin du journal `/var/log/llm-lab-setup.log` : `verifying sha256 digest`, `writing manifest`, `success`.
 Première réponse de `llama3.2:3b` (≈25 s) à « Quelle est l'adresse de l'École Polytechnique de Sousse ? » : « Rue de la République, 8011 Sousse, Tunisie », **inventée**.
 
-📸 *(capture de l'interface qui répond à une question)*
+![Interface qui répond, avec ses sources](rendu/1797420760845_image.png)
 
 **Questions de synthèse**
 
@@ -44,7 +44,7 @@ Première réponse de `llama3.2:3b` (≈25 s) à « Quelle est l'adresse de l'É
 - Run #5 : retour à 4000, version `8aa21cb`.
 - Retour arrière : re-run du #2 → `6578b99` et titre sans prénom ; re-run du #5 → `8aa21cb` et le prénom revient.
 
-📸 *(historique de l'onglet Actions : #4 rouge, #2/#3/#5 verts)*
+![Historique Actions : #4 rouge, #2, #3, #5 verts](rendu/e3-historique-actions-run4-rouge.jpg)
 
 **Questions de synthèse**
 
@@ -83,7 +83,7 @@ eps-assistant                rappel moyen 100.0 % · réponses à plus de 80 % :
 | `llama3.2:3b` | 40,7 % | 75,6 % |
 | `eps-assistant` | 100 % | 98,9 % |
 
-📸 *(une réponse avec sa ligne « Sources », et la réponse TEF après le commit)*
+Réponse avec sa ligne « Sources » (passages 10, 9, 11 à 0,76 / 0,69 / 0,64) : voir la capture de l'étape 2 ci-dessus. La réponse TEF après le commit est reproduite en texte ci-dessous.
 
 **Questions de synthèse**
 
@@ -111,6 +111,8 @@ $ aws s3 ls --recursive --human-readable s3://llm-lab-modeles-053330555159/
 
 Fichiers `deploy/modele.env`, `deploy/deployer_modele.sh` et `.github/workflows/ci-cd.yml` (étape « Déployer le modèle »).
 
+![Run #10 : le pipeline télécharge v1 depuis S3, vérifie l'empreinte et crée eps-assistant:v1](rendu/p5-pipeline-deploie-v1.jpg)
+
 **Réponses (partie 4)**
 
 - **Rien à télécharger si le modèle est déjà dans Ollama** : le script teste `ollama list` avant tout. Un retour en arrière vers une version déjà installée ne retélécharge pas 2 Go ni ne recrée le modèle : il ne fait que changer `MODEL=` dans `.env` et redémarrer, en quelques secondes.
@@ -135,7 +137,9 @@ $ aws s3 ls --recursive --human-readable s3://llm-lab-modeles-053330555159/
 - **Retour arrière** : re-run du #10 → « Déjà présent dans Ollama : rien à télécharger » (étape en 0 s, job `deploy` en 13 s), `"modele":"eps-assistant:v1"`.
 - Re-run du #11 → retour à `mon-assistant:v2` (version `0747af3`), qui répond « L'école se trouve Route Ceinture Sahloul, Entrée Kalaa Sghira, 4021 Sousse, Tunisie. »
 
-📸 *(journal « Déployer le modèle » du premier déploiement de v2, journal du retour à v1 sans téléchargement, interface avec mon-assistant:v2)*
+![Run #11 : téléchargement, empreinte OK et création de mon-assistant:v2](rendu/p7-pipeline-deploie-v2.jpg)
+
+![Re-run du #10 : « Déjà présent dans Ollama », étape en 0 s, job en 13 s](rendu/p7-retour-v1-sans-telechargement.jpg)
 
 ## Partie 8 — Interface
 
@@ -144,7 +148,15 @@ Couleur `#0f766e`, bandeau coloré avec sous-titre, bulles, message d'accueil, t
 - Run #15 (commit `c87ebc6`, nouvelle interface) : **rouge**, `test_page_accueil` échoue car le titre ne contient plus « LLM Lab » ; `deploy` n'a pas tourné, l'ancienne interface est restée en service.
 - Run #16 (commit `2a88375`, test corrigé) : **vert**, nouvelle interface déployée.
 
-📸 *(interface avant / après, run #15 rouge)*
+Avant (interface d'origine, bleue) :
+
+![Interface avant](rendu/1797420760845_image.png)
+
+Après (couleur, bandeau, bulles, accueil, pied de page) :
+
+![Interface après](rendu/1797428449745_image.png)
+
+![Run #15 rouge, run #16 vert](rendu/p8-run15-rouge-run16-vert.jpg)
 
 ## Partie 9 — Questions de synthèse
 
@@ -186,7 +198,13 @@ $ aws s3api list-object-versions --bucket llm-lab-modeles-053330555159 --prefix 
 3. Pipeline (run #12, commit `b1012f3` de `deploy/modele.env`) : `== Modèle demandé : info-eps:v2`, téléchargement depuis mon registre, `/opt/llm/.modele-en-cours.gguf: OK`, création dans Ollama.
 4. `/api/health` : `"modele":"info-eps:v2","modele_pret":true`. Question « En quel semestre choisit-on son parcours en génie informatique ? » → « En Génie Informatique, les semestres S1, S2 et S3 forment un tronc commun. L'étudiant choisit sa spécialité au semestre S4… »
 
-📸 *(captures : list-object-versions, étape « Déployer le modèle » du run #12, interface avec « info-eps:v2 » dans l'en-tête)*
+![Registre S3 : info-eps/v2/model.gguf, 1,9 Go, déposé le 16 déc. 2026 à 10:48 CET](rendu/bonusB-s3-info-eps-v2.jpg)
+
+![Run #12 : téléchargement depuis mon registre, empreinte OK, création de info-eps:v2](rendu/bonusB-pipeline-info-eps-v2.jpg)
+
+Réponse de info-eps:v2 dans l'interface (« Quels parcours offre le Génie Informatique ? ») : voir la troisième réponse de la capture de l'étape 2.
+
+![Limite : questions loin des données](rendu/1797419409778_image.png)
 
 **Limite observée** : à une question formulée loin des données (« donner moi le cursus de l'ingénieurie »), le modèle récite un fait appris voisin et en mélange deux (parcours + PolySecurinets), en inventant même « Polytechnique Informatics ». Avec 22 faits seulement (le notebook conseille au moins 40) et une perte finale de 0,003, le modèle a appris ses réponses par cœur : il généralise mal hors des formulations proches de l'entraînement, et le RAG (passages à 0,5 de similarité) ne suffit pas à le corriger.
 
@@ -207,7 +225,7 @@ real    0m1.371s
 
 L'en-tête passe à « eps-assistant:v1 » sans recharger la page (interrogation de `/api/health` toutes les 15 s), puis l'index RAG est recalculé (54 passages en 32 s).
 
-📸 *(la même question, une réponse signée `· eps-assistant:v1`, l'autre `· info-eps:v2`)*
+![Réponse signée eps-assistant:v1, après la bascule directe](rendu/1797428449745_image.png)
 
 **10.5 — Bascule directe ou bascule par commit ?**
 
