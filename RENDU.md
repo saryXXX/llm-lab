@@ -164,7 +164,7 @@ Après (couleur, bandeau, bulles, accueil, pied de page) :
 2. **À quoi sert l'empreinte SHA-256 ?** Elle garantit que le fichier déployé est exactement celui qui a été publié et validé : un téléchargement tronqué, un fichier corrompu ou remplacé n'a pas la même empreinte. Si quelqu'un remplaçait le fichier dans S3 sans changer `modele.env`, le prochain déploiement qui le télécharge échouerait à `sha256sum -c` : déploiement annulé, `.env` intact, job rouge. (Une version déjà présente dans Ollama, elle, ne serait pas retéléchargée.)
 3. **URL d'envoi plutôt que des identifiants dans Colab :** une URL présignée n'autorise qu'**une** opération (déposer un objet à **un** emplacement), pendant une durée limitée (1 h). Des identifiants AWS collés dans un notebook donneraient tous les droits du compte, et pourraient fuiter (notebook partagé, historique, sorties). C'est le principe du moindre privilège.
 4. **Pourquoi versionner le bucket si le chemin contient déjà `v1`/`v2` ?** Le chemin est une convention, rien n'empêche d'écraser `eps-assistant/v1/model.gguf` par erreur ou par malveillance. Le versionnage garde l'ancien objet : on peut le récupérer, et on a une trace datée de chaque dépôt (utile aussi comme preuve, cf. `list-object-versions`).
-Réponse de info-eps:v2 dans l'interface, en-tête « info-eps:v2 · modèle prêt · RAG prêt » : voir la seconde réponse de la capture du Bonus A ci-dessous.recréé, il a seulement changé `MODEL=` dans `.env` et redémarré le conteneur de l'application (13 s pour tout le job). **Avec 20 versions**, il faudrait 20 × 2 Go = 40 Go : le disque de 30 Go serait plein. Il faut une politique de rétention : ne garder dans Ollama que les 2 ou 3 dernières versions (`ollama rm NOM:VERSION` dans le script), nettoyer les vieilles images Docker (`docker image prune`), et éventuellement une règle de cycle de vie S3 pour archiver ou supprimer les vieilles versions du registre.
+5. **Pourquoi le retour à v1 est si rapide ?** `eps-assistant:v1` était encore dans Ollama, sur le disque de l'instance : le script n'a rien téléchargé ni recréé, il a seulement changé `MODEL=` dans `.env` et redémarré le conteneur de l'application (13 s pour tout le job). **Avec 20 versions**, il faudrait 20 × 2 Go = 40 Go : le disque de 30 Go serait plein. Il faut une politique de rétention : ne garder dans Ollama que les 2 ou 3 dernières versions (`ollama rm NOM:VERSION` dans le script), nettoyer les vieilles images Docker (`docker image prune`), et éventuellement une règle de cycle de vie S3 pour archiver ou supprimer les vieilles versions du registre.
 
 ## Bonus B — Mon fine-tuning dans Colab
 
@@ -184,7 +184,7 @@ Réponse de info-eps:v2 dans l'interface, en-tête « info-eps:v2 · modèle pr�
 
 - Avant l'entraînement : rappel moyen **29,6 %** (0/10 réponses à plus de 80 %) ; après : **99,1 %** (10/10).
   Exemple : « Quelle est l'école du numérique de Polytechnique Sousse ? » → avant, « l'École Supérieure d'Informatique (ESI-PS) », inventé ; après, « Poly Digital School… ».
-![Même question : réponse signée eps-assistant:v1 (bascule directe), puis info-eps:v2 (après le commit de RENDU.md)](rendu/1797430216168_image.png)
+- Étape 10 : `Envoi : 1.9 Go en 170 s vers s3://llm-lab-modeles-053330555159/info-eps/v2/model.gguf`
 
 1. **Empreinte de ma v2** : `MODEL_SHA256=206954925ef6d00b6cf0347cb4ff1ecfd5384a8fec561c63b3f8e308d0d8bb95`
    (différente de v1 `08cf3dd1…` et de la voie B `1c66c4ac…`).
@@ -202,7 +202,7 @@ $ aws s3api list-object-versions --bucket llm-lab-modeles-053330555159 --prefix 
 
 ![Run #12 : téléchargement depuis mon registre, empreinte OK, création de info-eps:v2](rendu/bonusB-pipeline-info-eps-v2.jpg)
 
-Réponse de info-eps:v2 dans l'interface (« Quels parcours offre le Génie Informatique ? ») : voir la troisième réponse de la capture de l'étape 2.
+Réponse de info-eps:v2 dans l'interface, en-tête « info-eps:v2 · modèle prêt · RAG prêt » : voir la seconde réponse de la capture du Bonus A ci-dessous.
 
 ![Limite : questions loin des données](rendu/1797419409778_image.png)
 
@@ -225,7 +225,7 @@ real    0m1.371s
 
 L'en-tête passe à « eps-assistant:v1 » sans recharger la page (interrogation de `/api/health` toutes les 15 s), puis l'index RAG est recalculé (54 passages en 32 s).
 
-![Réponse signée eps-assistant:v1, après la bascule directe](rendu/1797428449745_image.png)
+![Même question : réponse signée eps-assistant:v1 (bascule directe), puis info-eps:v2 (après le commit de RENDU.md)](rendu/1797430216168_image.png)
 
 **10.5 — Bascule directe ou bascule par commit ?**
 
