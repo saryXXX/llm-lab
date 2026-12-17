@@ -239,7 +239,7 @@ Sujet élargi par rapport à info-eps : la vie étudiante à Polytechnique Souss
 
 Notebook Colab : SOURCE = "perso", NOM_MODELE = "eps-guide-info", 56 faits et 5 refus, soit 244 exemples d'entraînement et 61 questions de test.
 
-Avant l'entraînement : rappel moyen 18,4 % (0/10), le modèle invente un « Club de Football » et un club « CIPS ». Après : rappel moyen 79,9 % (7/10 réponses à plus de 80 %). Perte du premier essai : 1,582 · 0,249 · 0,051 · 0,014 sur les quatre premières époques.
+Avant l'entraînement : rappel moyen 18,4 % (0/10), le modèle invente un « Club de Football » et un club « CIPS ». Après : rappel moyen 79,9 % (7/10 réponses à plus de 80 %). Perte moyenne sur les six époques (entraînement déployé) : 1,589 · 0,247 · 0,051 · 0,011 · 0,004 · 0,002, en 310 s sur une Tesla T4.
 
 Étape 10 : Envoi : 1.9 Go en 29 s vers s3://llm-lab-modeles-053330555159/eps-guide-info/v2/model.gguf
 
@@ -277,3 +277,33 @@ R : Je ne connais pas les critères ni le nombre de places pour chaque parcours.
 Ce que montre cette version : avec 56 faits au lieu de 22, le modèle répond à des formulations nouvelles, conseille un parcours selon les goûts, répond en anglais à une question en anglais, et refuse au lieu d'inventer sur ce qu'il ne sait pas (moyenne exigée). Limite observée dans Colab : à « En quelles catégories sont classés les clubs ? », il a répondu par un refus au lieu des quatre domaines appris.
 
 Difficultés rencontrées : l'environnement Colab a été réinitialisé pendant une inactivité, et le fichier GGUF a été perdu ; il a fallu refaire les étapes 0 à 7 (d'où l'intérêt de l'étape 9, la copie dans Google Drive). Une première URL d'envoi a été refusée par S3 (erreur 400) : elle contenait le jeton temporaire de la session CloudShell, qui avait expiré. Une nouvelle URL, utilisée tout de suite, a fonctionné.
+
+### Captures — eps-guide-info v2
+
+Avant l'entraînement (étape 4) : rappel 18,4 %, le modèle invente des clubs.
+
+![Avant l'entraînement](rendu/eps-guide-info-1-avant.jpg)
+
+Entraînement LoRA (étape 5) : six époques, perte finale 0,002.
+
+![Entraînement](rendu/eps-guide-info-2-entrainement.jpg)
+
+Après l'entraînement (étape 6) : rappel 79,9 %, 7/10.
+
+![Après l'entraînement](rendu/eps-guide-info-3-apres.jpg)
+
+Publication dans le registre S3 (étape 10) et contenu de deploy/modele.env.
+
+![Envoi dans S3](rendu/eps-guide-info-4-envoi-s3.jpg)
+
+Pipeline, run #28 : téléchargement depuis le registre et empreinte vérifiée (OK).
+
+![Pipeline](rendu/eps-guide-info-5-pipeline.jpg)
+
+Modèle en service : /api/health et réponses aux six questions.
+
+![Questions](rendu/eps-guide-info-6-questions.jpg)
+
+Interface : en-tête « version f161679 · eps-guide-info:v2 · modèle prêt · RAG prêt ».
+
+![Interface](rendu/eps-guide-info-7-interface.jpg)
