@@ -231,3 +231,49 @@ L'en-tête passe à « eps-assistant:v1 » sans recharger la page (interrogation
 
 - Après le commit de ce `RENDU.md` (qui ne touche pas `deploy/modele.env`), le modèle en service est **info-eps:v2**, même si je venais de basculer à la main sur v1. Le pipeline relance `deploy/deployer_modele.sh` sans argument, donc avec `deploy/modele.env`, qui décrit v2 : il réapplique l'état décrit dans Git et écrase la bascule directe.
 - En production, on préfère la bascule par commit : l'état du service est décrit dans le dépôt (une seule source de vérité), chaque changement est tracé (qui, quand, pourquoi), relu et testé par le pipeline, et réversible (re-run d'un ancien run). Une bascule directe est invisible dans Git, n'est pas vérifiée, et disparaît au prochain déploiement : le service ne correspond plus à ce que l'équipe croit avoir déployé. La bascule directe reste utile pour une démonstration ou un dépannage d'urgence, à condition de la reporter ensuite par un commit.
+
+
+## Nouvelle v2 — eps-guide-info : guide du Génie Informatique
+
+Sujet élargi par rapport à info-eps : la vie étudiante à Polytechnique Sousse, les matières du Génie Informatique (ce que l'on étudie chaque année et à quoi sert chaque matière), les cinq parcours, et des conseils pour choisir son parcours selon ses goûts, en français et en anglais. Sources : pages des parcours et plans d'études 2023-2026 publiés sur polytecsousse.tn.
+
+Notebook Colab : SOURCE = "perso", NOM_MODELE = "eps-guide-info", 56 faits et 5 refus, soit 244 exemples d'entraînement et 61 questions de test.
+
+Avant l'entraînement : rappel moyen 18,4 % (0/10), le modèle invente un « Club de Football » et un club « CIPS ». Après : rappel moyen 79,9 % (7/10 réponses à plus de 80 %). Perte du premier essai : 1,582 · 0,249 · 0,051 · 0,014 sur les quatre premières époques.
+
+Étape 10 : Envoi : 1.9 Go en 29 s vers s3://llm-lab-modeles-053330555159/eps-guide-info/v2/model.gguf
+
+Empreinte : MODEL_SHA256=37ed4137c4a5e0d1201a7d0c975abc39ac8180e33ad8020e1e34b23025daa5d5 (différente de v1 08cf3dd1…, de la voie B 1c66c4ac… et de info-eps 20695492…).
+
+Pipeline : run #28, commit fe8c096 de deploy/modele.env. Étape « Déployer le modèle » : == Modèle demandé : eps-guide-info:v2, téléchargement depuis le registre, /opt/llm/.modele-en-cours.gguf: OK, création dans Ollama. Contrôle final vert.
+
+```
+$ curl -s http://ec2-54-89-246-166.compute-1.amazonaws.com/api/health
+{"ok":true,"version":"fe8c096","modele":"eps-guide-info:v2","modele_pret":true,"rag":true,"embedding":"bge-m3","embedding_pret":true,"passages":54}
+```
+
+Questions posées au modèle en service (même prompt système que l'application, sans RAG, température 0) :
+
+```
+Q : Je suis passionné de sécurité et de réseaux, quel parcours me conseilles-tu ?
+R : Si tu aimes les réseaux, Linux, comprendre comment on pirate un système et participer à des CTF, choisis Cybersécurité. Le club PolySecurinets est un bon moyen de tester ton intérêt. [35 s]
+
+Q : Data Science ou BI, qu'est-ce qui change ?
+R : Data Science & IA vise à construire des modèles qui prédisent (plus de maths et d'algorithmes). Business Intelligence vise à présenter les données aux décideurs (plus de gestion et de tableaux de bord). [19 s]
+
+Q : Explique-moi la matière recherche opérationnelle.
+R : La recherche opérationnelle apprend à trouver la meilleure solution à un problème sous contraintes : planning, transport, affectation de ressources, grâce à la programmation linéaire et aux graphes. [17 s]
+
+Q : Comment sont organisés les stages pendant le cycle ingénieur ?
+R : Le cycle comprend deux stages en entreprise, en deuxième puis en troisième année, et se termine par le stage de projet de fin d'études (PFE), qui occupe tout le dernier semestre (30 crédits). [18 s]
+
+Q : I enjoy math and Python, which track fits me?
+R : If you enjoy math, statistics and AI, choose Data Science & AI. If you like building web and mobile apps, choose Software Engineering. If you like data and business, choose Business Intelligence. [14 s]
+
+Q : Quelle moyenne faut-il pour obtenir le parcours IA ?
+R : Je ne connais pas les critères ni le nombre de places pour chaque parcours. Contactez le service admission au (+216) 73 277 877 ou à contact@polytecsousse.tn. [17 s]
+```
+
+Ce que montre cette version : avec 56 faits au lieu de 22, le modèle répond à des formulations nouvelles, conseille un parcours selon les goûts, répond en anglais à une question en anglais, et refuse au lieu d'inventer sur ce qu'il ne sait pas (moyenne exigée). Limite observée dans Colab : à « En quelles catégories sont classés les clubs ? », il a répondu par un refus au lieu des quatre domaines appris.
+
+Difficultés rencontrées : l'environnement Colab a été réinitialisé pendant une inactivité, et le fichier GGUF a été perdu ; il a fallu refaire les étapes 0 à 7 (d'où l'intérêt de l'étape 9, la copie dans Google Drive). Une première URL d'envoi a été refusée par S3 (erreur 400) : elle contenait le jeton temporaire de la session CloudShell, qui avait expiré. Une nouvelle URL, utilisée tout de suite, a fonctionné.
