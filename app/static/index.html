@@ -2,82 +2,431 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant de Sary</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Assistant de Sary · Polytechnique Sousse & LLM Lab</title>
+<meta name="theme-color" content="#0b0f17">
 <style>
-  :root { color-scheme: light dark; --bord: #8884; --accent: #0f766e; }
+  :root {
+    --bg: #0b0f17; --bg2: #111725; --panel: rgba(22, 29, 44, .72); --panel-solid: #161d2c;
+    --line: rgba(148, 163, 184, .14); --line2: rgba(148, 163, 184, .24);
+    --txt: #e6ebf5; --muted: #8b97ad; --faint: #5b6780;
+    --a1: #2dd4bf; --a2: #818cf8; --a3: #f472b6;
+    --grad: linear-gradient(135deg, var(--a1), var(--a2) 60%, var(--a3));
+    --ok: #34d399; --warn: #fbbf24; --err: #f87171;
+    --r: 18px; --shadow: 0 10px 40px -12px rgba(0, 0, 0, .6);
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f7fb; --bg2: #eef1f8; --panel: rgba(255, 255, 255, .78); --panel-solid: #fff;
+      --line: rgba(15, 23, 42, .08); --line2: rgba(15, 23, 42, .16);
+      --txt: #0f172a; --muted: #5b6478; --faint: #94a0b5;
+      --a1: #0d9488; --a2: #6366f1; --a3: #db2777; --shadow: 0 10px 30px -14px rgba(15, 23, 42, .25);
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 "Trebuchet MS", sans-serif; display: flex; flex-direction: column; height: 100vh; }
-  header { padding: 12px 16px; border-bottom: 1px solid var(--bord); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--accent); color: #fff; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header h1 small { font-size: 13px; font-weight: 400; opacity: .8; margin-left: 8px; }
-  header input { background: #fff; color: #111; border: 0; }
-  #etat { font-size: 13px; opacity: .8; }
-  #code { width: 150px; }
-  main { flex: 1; overflow-y: auto; padding: 16px; max-width: 800px; width: 100%; margin: 0 auto; }
-  .msg { padding: 10px 14px; border-radius: 18px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px #0002; }
-  .user { background: var(--accent); color: #fff; margin-left: 15%; border-bottom-right-radius: 4px; }
-  .assistant { border: 1px solid var(--bord); margin-right: 15%; background: #8881; border-bottom-left-radius: 4px; }
-  .mesure { font-size: 12px; opacity: .7; margin: -4px 0 8px 4px; }
-  .sources { font-size: 12px; opacity: .85; margin: -4px 0 8px 4px; }
-  .sources span { border-bottom: 1px dotted currentColor; cursor: help; margin-right: 10px; }
-  form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--bord); max-width: 800px; width: 100%; margin: 0 auto; }
-  textarea, input { font: inherit; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: transparent; color: inherit; }
-  textarea { flex: 1; resize: none; height: 46px; }
-  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
-  footer { text-align: center; font-size: 12px; opacity: .7; padding: 6px; }
-  @media (prefers-color-scheme: dark) { :root { --accent: #14b8a6; } }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font: 15px/1.6 var(--font); color: var(--txt); background: var(--bg);
+    display: grid; grid-template-columns: 300px 1fr; overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  /* Halo animé derrière tout */
+  body::before, body::after {
+    content: ""; position: fixed; z-index: -1; width: 60vmax; height: 60vmax; border-radius: 50%;
+    filter: blur(90px); opacity: .18; pointer-events: none; animation: flotte 22s ease-in-out infinite alternate;
+  }
+  body::before { background: var(--a1); top: -25vmax; right: -10vmax; }
+  body::after { background: var(--a2); bottom: -30vmax; left: 10vmax; animation-delay: -11s; }
+  @keyframes flotte { to { transform: translate(-8vmax, 6vmax) scale(1.1); } }
+  @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
+
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .glass { background: var(--panel); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+
+  /* ---------- Barre latérale ---------- */
+  aside {
+    border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 18px;
+    padding: 20px 16px; overflow-y: auto; z-index: 20;
+  }
+  .marque { display: flex; align-items: center; gap: 12px; padding: 4px 6px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: grid; place-items: center;
+    box-shadow: 0 6px 24px -6px var(--a2); flex: none;
+  }
+  .logo svg { width: 22px; height: 22px; color: #fff; }
+  .marque h1 { font-size: 16px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+  .marque small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .nouveau {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 10px 14px;
+    border: 1px solid var(--line2); border-radius: 12px; background: transparent; transition: .2s;
+  }
+  .nouveau:hover { border-color: var(--a1); background: color-mix(in srgb, var(--a1) 10%, transparent); }
+  .bloc { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: color-mix(in srgb, var(--panel-solid) 40%, transparent); }
+  .bloc h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); margin: 0 0 10px; font-weight: 600; }
+  .etat-ligne { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
+  .etat-ligne span:last-child { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 12px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .point { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .point.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .point.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  .point.err { background: var(--err); box-shadow: 0 0 10px var(--err); }
+  #etat { font-size: 11.5px; color: var(--faint); margin-top: 8px; line-height: 1.4; }
+  .champ { position: relative; }
+  .champ input {
+    width: 100%; padding: 10px 40px 10px 12px; border-radius: 10px; border: 1px solid var(--line2);
+    background: var(--bg2); outline: none; transition: .2s; letter-spacing: .05em;
+  }
+  .champ input:focus { border-color: var(--a1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a1) 25%, transparent); }
+  .champ button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); padding: 6px; display: grid; }
+  .interrupteur { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-top: 10px; cursor: pointer; user-select: none; }
+  .interrupteur input { appearance: none; width: 36px; height: 20px; border-radius: 99px; background: var(--line2); position: relative; transition: .2s; margin: 0; cursor: pointer; flex: none; }
+  .interrupteur input::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: .2s; }
+  .interrupteur input:checked { background: var(--a1); }
+  .interrupteur input:checked::after { left: 18px; }
+  .sugg-liste { display: flex; flex-direction: column; gap: 6px; }
+  .sugg-liste button {
+    text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 9px; font-size: 13px; color: var(--muted); transition: .15s;
+  }
+  .sugg-liste button:hover { background: var(--line); color: var(--txt); }
+  aside footer { margin-top: auto; font-size: 11.5px; color: var(--faint); padding: 0 6px; line-height: 1.5; }
+
+  /* ---------- Zone principale ---------- */
+  .principal { display: flex; flex-direction: column; min-width: 0; height: 100vh; height: 100dvh; position: relative; }
+  .barre-haut { display: none; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .barre-haut button { border: 0; background: none; padding: 6px; display: grid; }
+  .barre-haut strong { font-size: 15px; }
+  #fil { flex: 1; overflow-y: auto; scroll-behavior: smooth; padding: 32px 24px 24px; }
+  .colonne { max-width: 780px; margin: 0 auto; }
+
+  /* Accueil */
+  .accueil { text-align: center; padding: 6vh 0 24px; animation: entre .6s ease both; }
+  .accueil .logo { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto 22px; }
+  .accueil .logo svg { width: 34px; height: 34px; }
+  .accueil h2 { font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.03em; font-weight: 700; }
+  .accueil h2 em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .accueil p { color: var(--muted); margin: 0 auto 30px; max-width: 520px; }
+  .cartes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; text-align: left; }
+  .carte {
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: var(--panel);
+    transition: transform .2s, border-color .2s, box-shadow .2s; display: flex; flex-direction: column; gap: 4px;
+  }
+  .carte:hover { transform: translateY(-2px); border-color: var(--line2); box-shadow: var(--shadow); }
+  .carte b { font-size: 14px; font-weight: 600; }
+  .carte span { font-size: 13px; color: var(--muted); }
+  .carte i { font-style: normal; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Messages */
+  .ligne { display: flex; gap: 14px; margin: 0 0 26px; animation: entre .35s ease both; }
+  @keyframes entre { from { opacity: 0; transform: translateY(8px); } }
+  .ligne.user { justify-content: flex-end; }
+  .avatar { width: 32px; height: 32px; border-radius: 10px; background: var(--grad); flex: none; display: grid; place-items: center; margin-top: 2px; }
+  .avatar svg { width: 18px; height: 18px; color: #fff; }
+  .corps { min-width: 0; flex: 1; }
+  .ligne.user .corps { flex: 0 1 auto; max-width: 80%; }
+  .msg { overflow-wrap: anywhere; }
+  .user .msg {
+    background: var(--grad); color: #fff; padding: 11px 16px; border-radius: 20px 20px 6px 20px;
+    white-space: pre-wrap; box-shadow: 0 8px 24px -12px var(--a2);
+  }
+  .assistant .msg { padding-top: 4px; }
+  .msg p { margin: 0 0 10px; } .msg p:last-child { margin-bottom: 0; }
+  .msg ul, .msg ol { margin: 4px 0 10px; padding-left: 22px; } .msg li { margin: 3px 0; }
+  .msg code { font-family: var(--mono); font-size: .88em; background: var(--line); padding: 2px 6px; border-radius: 6px; }
+  .msg pre { background: var(--bg2); border: 1px solid var(--line); padding: 12px 14px; border-radius: 12px; overflow-x: auto; }
+  .msg pre code { background: none; padding: 0; }
+  .msg strong { font-weight: 650; }
+  .msg.erreur { color: var(--err); }
+  .attente { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .points { display: inline-flex; gap: 4px; }
+  .points b { width: 7px; height: 7px; border-radius: 50%; background: var(--a1); animation: saute 1.2s infinite ease-in-out; }
+  .points b:nth-child(2) { animation-delay: .15s; background: var(--a2); } .points b:nth-child(3) { animation-delay: .3s; background: var(--a3); }
+  @keyframes saute { 0%, 80%, 100% { transform: scale(.5); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
+  .curseur::after { content: "▍"; color: var(--a1); animation: clignote 1s steps(1) infinite; margin-left: 1px; }
+  @keyframes clignote { 50% { opacity: 0; } }
+
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+  .pastille {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; background: color-mix(in srgb, var(--panel-solid) 50%, transparent);
+  }
+  .pastille.modele { font-family: var(--mono); }
+  .meta .copier { border: 1px solid transparent; background: none; color: var(--faint); border-radius: 8px; padding: 4px; display: grid; margin-left: auto; transition: .15s; }
+  .meta .copier:hover { color: var(--txt); border-color: var(--line); }
+  .sources { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .sources > span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 600; }
+  .source { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  .source summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 13px; }
+  .source summary::-webkit-details-marker { display: none; }
+  .source .num { font-family: var(--mono); font-size: 11px; color: var(--a1); font-weight: 600; }
+  .source .theme { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jauge { width: 54px; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; flex: none; }
+  .jauge b { display: block; height: 100%; background: var(--grad); }
+  .source .score { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 32px; text-align: right; }
+  .source p { margin: 0; padding: 0 12px 10px 12px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+
+  /* Saisie */
+  .saisie-zone { padding: 12px 24px 18px; }
+  #saisie {
+    max-width: 780px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 18px;
+    border: 1px solid var(--line2); border-radius: 24px; box-shadow: var(--shadow); transition: border-color .2s, box-shadow .2s;
+  }
+  #saisie:focus-within { border-color: color-mix(in srgb, var(--a1) 60%, transparent); box-shadow: var(--shadow), 0 0 0 4px color-mix(in srgb, var(--a1) 14%, transparent); }
+  #question { flex: 1; border: 0; outline: none; background: transparent; resize: none; padding: 9px 0; max-height: 200px; line-height: 1.5; }
+  #question::placeholder { color: var(--faint); }
+  .rond { width: 40px; height: 40px; border-radius: 14px; border: 0; display: grid; place-items: center; flex: none; transition: .2s; }
+  #envoyer { background: var(--grad); color: #fff; box-shadow: 0 6px 18px -6px var(--a2); }
+  #envoyer:disabled { opacity: .35; box-shadow: none; cursor: default; }
+  #envoyer:not(:disabled):hover { transform: translateY(-1px); }
+  #arreter { display: none; background: var(--line2); }
+  .en-cours #envoyer { display: none; } .en-cours #arreter { display: grid; }
+  .aide { max-width: 780px; margin: 8px auto 0; font-size: 11.5px; color: var(--faint); text-align: center; }
+  kbd { font-family: var(--mono); font-size: 10.5px; border: 1px solid var(--line2); border-radius: 5px; padding: 0 5px; }
+
+  .voile { display: none; }
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; }
+    aside { position: fixed; inset: 0 auto 0 0; width: 300px; transform: translateX(-105%); transition: transform .25s ease; background: var(--bg); }
+    body.menu aside { transform: none; box-shadow: var(--shadow); }
+    body.menu .voile { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 15; }
+    .barre-haut { display: flex; }
+    #fil { padding: 20px 14px; }
+    .saisie-zone { padding: 10px 12px 14px; }
+    .cartes { grid-template-columns: 1fr; }
+    .ligne.user .corps { max-width: 90%; }
+    .aide .long { display: none; }
+  }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 </head>
 <body>
-<header>
-  <h1> ChatBOT Polytech <small>l'assistant de l'école</small></h1>
-  <span id="etat">connexion…</span>
-  <input id="code" type="password" placeholder="Code d'accès" autocomplete="off">
-</header>
-<main id="fil"></main>
-<form id="saisie">
-  <textarea id="question" placeholder="Posez une question…" required></textarea>
-  <button id="envoyer">Envoyer</button>
-</form>
-<footer>Assistant de l'École Polytechnique de Sousse · réalisé par Sary Boukadida</footer>
-<script>
-const fil = document.getElementById('fil'), form = document.getElementById('saisie');
-const question = document.getElementById('question'), bouton = document.getElementById('envoyer');
-const historique = [];
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-envoi" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-copie" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-oeil" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
 
-function bulle(role, texte) {
+<aside class="glass" id="cote">
+  <div class="marque">
+    <div class="logo"><svg><use href="#i-logo"/></svg></div>
+    <h1>Assistant de Sary<small>Polytechnique Sousse · LLM Lab</small></h1>
+  </div>
+  <button class="nouveau" id="nouveau"><svg width="16" height="16"><use href="#i-plus"/></svg>Nouvelle discussion</button>
+
+  <section class="bloc">
+    <h2>État du service</h2>
+    <div class="etat-ligne"><i class="point" id="p-api"></i><span>API</span><span id="v-version">…</span></div>
+    <div class="etat-ligne"><i class="point" id="p-modele"></i><span>Modèle</span><span id="v-modele">…</span></div>
+    <div class="etat-ligne" id="l-rag" hidden><i class="point" id="p-rag"></i><span>RAG</span><span id="v-rag">…</span></div>
+    <div id="etat">connexion…</div>
+  </section>
+
+  <section class="bloc">
+    <h2>Code d'accès</h2>
+    <div class="champ">
+      <input id="code" type="password" placeholder="Votre code" autocomplete="off" aria-label="Code d'accès">
+      <button type="button" id="voir" title="Afficher le code" aria-label="Afficher le code"><svg width="18" height="18"><use href="#i-oeil"/></svg></button>
+    </div>
+    <label class="interrupteur" id="l-interrupteur" hidden>
+      <input type="checkbox" id="rag" checked> Recherche dans les documents
+    </label>
+  </section>
+
+  <section class="bloc">
+    <h2>L'école</h2>
+    <div class="sugg-liste" data-groupe="ecole"></div>
+  </section>
+  <section class="bloc">
+    <h2>La formation LLM Lab</h2>
+    <div class="sugg-liste" data-groupe="formation"></div>
+  </section>
+
+  <footer>Assistant de l'École Polytechnique de Sousse et de la formation LLM Lab · réalisé par Sary Boukadida</footer>
+</aside>
+<div class="voile" id="voile"></div>
+
+<div class="principal">
+  <div class="barre-haut glass">
+    <button id="ouvrir" aria-label="Menu"><svg width="22" height="22"><use href="#i-menu"/></svg></button>
+    <strong>Assistant de Sary</strong>
+  </div>
+  <main id="fil"><div class="colonne" id="colonne"></div></main>
+  <div class="saisie-zone">
+    <form id="saisie" class="glass">
+      <textarea id="question" rows="1" placeholder="Posez une question sur l'école ou sur la formation…" required></textarea>
+      <button class="rond" id="envoyer" title="Envoyer" aria-label="Envoyer" disabled><svg width="20" height="20"><use href="#i-envoi"/></svg></button>
+      <button class="rond" id="arreter" type="button" title="Arrêter" aria-label="Arrêter"><svg width="16" height="16"><use href="#i-stop"/></svg></button>
+    </form>
+    <div class="aide"><kbd>Entrée</kbd> pour envoyer · <kbd>Maj</kbd>+<kbd>Entrée</kbd> pour aller à la ligne<span class="long"> · le modèle tourne sur processeur : comptez 20 à 30 s par réponse</span></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fil = $('fil'), colonne = $('colonne'), form = $('saisie'), question = $('question');
+const bouton = $('envoyer'), code = $('code'), ragCase = $('rag');
+let historique = [], controleur = null, ragServeur = false;
+
+const SUGGESTIONS = {
+  ecole: [
+    ['Quels sont les parcours du génie informatique ?', 'Parcours'],
+    ['Je suis passionné de sécurité et de réseaux, quel parcours me conseilles-tu ?', 'Conseil'],
+    ['Quels clubs existent à Polytechnique Sousse ?', 'Vie étudiante'],
+    ['Comment sont organisés les stages pendant le cycle ingénieur ?', 'Stages'],
+  ],
+  formation: [
+    ["C'est quoi la formation LLM Lab ?", 'Présentation'],
+    ['Quelles sont les étapes de la formation ?', 'Les 9 labs'],
+    ['Quelle différence entre fine-tuning et RAG ?', 'Lab 6 · Lab 7'],
+    ["Qu'avez-vous appris pendant la formation ?", 'Leçons'],
+  ],
+};
+
+// Mémorise le code sur cet appareil seulement (stockage local du navigateur).
+try { code.value = localStorage.getItem('llm-lab-code') || ''; } catch {}
+code.addEventListener('input', () => { try { localStorage.setItem('llm-lab-code', code.value); } catch {} });
+$('voir').onclick = () => { code.type = code.type === 'password' ? 'text' : 'password'; };
+
+for (const [groupe, liste] of Object.entries(SUGGESTIONS)) {
+  const conteneur = document.querySelector(`[data-groupe="${groupe}"]`);
+  for (const [q] of liste) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = q; b.onclick = () => poser(q);
+    conteneur.appendChild(b);
+  }
+}
+
+function svg(id, taille = 16) {
+  return `<svg width="${taille}" height="${taille}"><use href="#${id}"/></svg>`;
+}
+
+// Markdown léger : le texte est échappé d'abord, puis gras, code, listes et paragraphes.
+function echapper(t) { return t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function rendre(texte) {
+  const blocs = echapper(texte).split(/```/);
+  return blocs.map((b, i) => {
+    if (i % 2) return `<pre><code>${b.replace(/^\w*\n/, '')}</code></pre>`;
+    const enLigne = (s) => s.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    return b.split(/\n{2,}/).map((p) => {
+      const lignes = p.split('\n').filter((l) => l.trim());
+      if (!lignes.length) return '';
+      if (lignes.every((l) => /^\s*[-*•]\s+/.test(l)))
+        return '<ul>' + lignes.map((l) => `<li>${enLigne(l.replace(/^\s*[-*•]\s+/, ''))}</li>`).join('') + '</ul>';
+      if (lignes.every((l) => /^\s*\d+[.)]\s+/.test(l)))
+        return '<ol>' + lignes.map((l) => `<li>${enLigne(l.replace(/^\s*\d+[.)]\s+/, ''))}</li>`).join('') + '</ol>';
+      return `<p>${enLigne(lignes.join('<br>'))}</p>`;
+    }).join('');
+  }).join('');
+}
+
+function enBas() { fil.scrollTop = fil.scrollHeight; }
+
+function accueil() {
+  const toutes = [...SUGGESTIONS.ecole.slice(0, 2).map((s) => [...s, "L'école"]), ...SUGGESTIONS.formation.slice(0, 2).map((s) => [...s, 'LLM Lab'])];
+  colonne.innerHTML = `
+    <section class="accueil">
+      <div class="logo">${svg('i-logo', 34)}</div>
+      <h2>Bonjour, je suis l'<em>Assistant de Sary</em></h2>
+      <p>Je réponds sur l'École Polytechnique de Sousse — vie étudiante, Génie Informatique, choix du parcours — et sur la formation <strong>LLM Lab</strong> : ses labs, ce que nous avons appris et les résultats obtenus.</p>
+      <div class="cartes"></div>
+    </section>`;
+  const cartes = colonne.querySelector('.cartes');
+  for (const [q, titre, groupe] of toutes) {
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'carte';
+    c.innerHTML = `<i></i><b></b><span></span>`;
+    c.querySelector('i').textContent = groupe; c.querySelector('b').textContent = titre; c.querySelector('span').textContent = q;
+    c.onclick = () => poser(q);
+    cartes.appendChild(c);
+  }
+}
+
+function ligne(role) {
+  colonne.querySelector('.accueil')?.remove();
+  const l = document.createElement('div');
+  l.className = 'ligne ' + role;
+  l.innerHTML = (role === 'assistant' ? `<div class="avatar">${svg('i-logo', 18)}</div>` : '') + '<div class="corps"><div class="msg"></div></div>';
+  colonne.appendChild(l); enBas();
+  return l;
+}
+
+function pastille(texte, classe = '') {
+  const p = document.createElement('span');
+  p.className = 'pastille ' + classe; p.textContent = texte;
+  return p;
+}
+
+function sourcesBloc(sources) {
   const d = document.createElement('div');
-  d.className = 'msg ' + role; d.textContent = texte;
-  fil.appendChild(d); fil.scrollTop = fil.scrollHeight;
+  d.className = 'sources';
+  d.innerHTML = '<span>Sources</span>';
+  for (const s of sources) {
+    const det = document.createElement('details');
+    det.className = 'source';
+    det.innerHTML = `<summary><span class="num"></span><span class="theme"></span><span class="jauge"><b></b></span><span class="score"></span></summary><p></p>`;
+    det.querySelector('.num').textContent = `[${s.numero}]`;
+    det.querySelector('.theme').textContent = s.theme || 'Passage';
+    det.querySelector('.jauge b').style.width = Math.max(4, Math.min(100, s.score * 100)) + '%';
+    det.querySelector('.score').textContent = s.score.toFixed(2);
+    det.querySelector('p').textContent = s.texte;
+    d.appendChild(det);
+  }
   return d;
 }
 
 async function etat() {
   try {
     const h = await (await fetch('/api/health')).json();
-    document.getElementById('etat').textContent =
-      `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` +
+    $('p-api').className = 'point ok'; $('v-version').textContent = h.version;
+    $('p-modele').className = 'point ' + (h.modele_pret ? 'ok' : 'warn'); $('v-modele').textContent = h.modele;
+    $('v-modele').title = h.modele;
+    ragServeur = !!h.rag;
+    $('l-rag').hidden = $('l-interrupteur').hidden = !h.rag;
+    if (h.rag) {
+      $('p-rag').className = 'point ' + (h.embedding_pret ? 'ok' : 'warn');
+      $('v-rag').textContent = h.embedding_pret ? `${h.passages} passages` : 'sans embedding';
+    }
+    $('etat').textContent = `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` +
       (h.rag ? ` · RAG ${h.embedding_pret ? 'prêt' : 'sans embedding'}` : '');
-  } catch { document.getElementById('etat').textContent = 'API injoignable'; }
+  } catch {
+    for (const p of ['p-api', 'p-modele']) $(p).className = 'point err';
+    $('etat').textContent = 'API injoignable';
+  }
+}
+
+function poser(texte) {
+  document.body.classList.remove('menu');
+  question.value = texte; ajuster(); form.requestSubmit();
 }
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const texte = question.value.trim();
-  if (!texte) return;
-  question.value = ''; bouton.disabled = true;
+  if (!texte || controleur) return;
+  question.value = ''; ajuster();
   historique.push({ role: 'user', content: texte });
-  bulle('user', texte);
-  const sortie = bulle('assistant', '…');
+  ligne('user').querySelector('.msg').textContent = texte;
+
+  const l = ligne('assistant'), sortie = l.querySelector('.msg'), corps = l.querySelector('.corps');
   const debut = performance.now();
+  sortie.innerHTML = `<div class="attente"><span class="points"><b></b><b></b><b></b></span><span>Réflexion… <span class="chrono">0</span> s</span></div>`;
+  const chrono = setInterval(() => { const c = sortie.querySelector('.chrono'); if (c) c.textContent = ((performance.now() - debut) / 1000).toFixed(0); }, 250);
+
+  controleur = new AbortController();
+  form.classList.add('en-cours');
   let reponse = '';
   try {
+    const corpsRequete = { messages: historique.slice(-20) };
+    if (ragServeur && !ragCase.checked) corpsRequete.rag = false;
     const r = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-access-code': document.getElementById('code').value },
-      body: JSON.stringify({ messages: historique.slice(-20) }),
+      method: 'POST', signal: controleur.signal,
+      headers: { 'content-type': 'application/json', 'x-access-code': code.value },
+      body: JSON.stringify(corpsRequete),
     });
     if (!r.ok) {
       let detail = '';
@@ -87,41 +436,70 @@ form.addEventListener('submit', async (e) => {
     let sources = [];
     try { sources = JSON.parse(r.headers.get('x-sources') || '[]'); } catch {}
     const lecteur = r.body.getReader(), decodeur = new TextDecoder();
-    for (;;) {
-      const { done, value } = await lecteur.read();
-      if (done) break;
-      reponse += decodeur.decode(value, { stream: true });
-      sortie.textContent = reponse; fil.scrollTop = fil.scrollHeight;
-    }
-    historique.push({ role: 'assistant', content: reponse });
-    const s = (performance.now() - debut) / 1000;
-    const m = document.createElement('div');
-    m.className = 'mesure';
-    m.textContent = `${s.toFixed(1)} s · ${(reponse.length / s).toFixed(0)} caractères/s · ${r.headers.get('x-modele') || ''}`;
-    fil.appendChild(m);
-    if (sources.length) {
-      const src = document.createElement('div');
-      src.className = 'sources';
-      src.append('Sources : ');
-      for (const p of sources) {
-        const e = document.createElement('span');
-        e.textContent = `[${p.numero}] ${p.theme} (${p.score.toFixed(2)})`;
-        e.title = p.texte;
-        src.appendChild(e);
+    const premier = { t: null };
+    try {
+      for (;;) {
+        const { done, value } = await lecteur.read();
+        if (done) break;
+        if (premier.t === null) { premier.t = performance.now(); clearInterval(chrono); sortie.classList.add('curseur'); }
+        reponse += decodeur.decode(value, { stream: true });
+        sortie.innerHTML = rendre(reponse); enBas();
       }
-      fil.appendChild(src); fil.scrollTop = fil.scrollHeight;
+    } catch (err) {
+      if (err.name !== 'AbortError') throw err;
+      reponse += reponse ? ' …' : '';
     }
+    sortie.classList.remove('curseur');
+    if (!reponse) throw new Error('réponse vide');
+    sortie.innerHTML = rendre(reponse);
+    historique.push({ role: 'assistant', content: reponse });
+
+    const s = (performance.now() - debut) / 1000;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.append(pastille(r.headers.get('x-modele') || 'modèle', 'modele'), pastille(`${s.toFixed(1)} s`),
+                pastille(`${(reponse.length / s).toFixed(0)} car./s`));
+    if (premier.t) meta.append(pastille(`1er mot après ${((premier.t - debut) / 1000).toFixed(1)} s`));
+    const copier = document.createElement('button');
+    copier.className = 'copier'; copier.title = 'Copier la réponse'; copier.innerHTML = svg('i-copie');
+    copier.onclick = async () => {
+      try { await navigator.clipboard.writeText(reponse); copier.innerHTML = svg('i-ok'); setTimeout(() => { copier.innerHTML = svg('i-copie'); }, 1500); } catch {}
+    };
+    meta.appendChild(copier);
+    corps.appendChild(meta);
+    if (sources.length) corps.appendChild(sourcesBloc(sources));
+    enBas();
   } catch (err) {
-    sortie.textContent = 'Échec : ' + err.message;
+    clearInterval(chrono);
+    sortie.classList.remove('curseur');
+    sortie.classList.add('erreur');
+    sortie.textContent = err.name === 'AbortError' ? 'Réponse arrêtée.' : 'Échec : ' + err.message;
     historique.pop();
   }
-  bouton.disabled = false; question.focus();
+  clearInterval(chrono);
+  controleur = null; form.classList.remove('en-cours');
+  ajuster(); question.focus();
 });
+
+$('arreter').onclick = () => controleur?.abort();
+$('nouveau').onclick = () => { controleur?.abort(); historique = []; accueil(); question.focus(); document.body.classList.remove('menu'); };
+$('ouvrir').onclick = () => document.body.classList.add('menu');
+$('voile').onclick = () => document.body.classList.remove('menu');
+
+function ajuster() {
+  question.style.height = 'auto';
+  question.style.height = Math.min(question.scrollHeight, 200) + 'px';
+  bouton.disabled = !question.value.trim();
+}
+question.addEventListener('input', ajuster);
 question.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
 });
-bulle('assistant', "Bonjour ! Je réponds à vos questions sur l'École Polytechnique de Sousse. Saisissez votre code d'accès en haut à droite, puis posez votre question.");
+
+if (matchMedia('(max-width: 560px)').matches) question.placeholder = 'Votre question…';
+accueil();
 etat(); setInterval(etat, 15000);
+question.focus();
 </script>
 </body>
 </html>
