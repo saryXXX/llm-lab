@@ -19,6 +19,16 @@ Parameters:
   RepoUrl:
     Type: String
     Description: URL HTTPS du depot GitHub public (https://github.com/COMPTE/llm-lab.git).
+  Rag:
+    Type: String
+    Default: "1"
+    AllowedValues: ["0", "1"]
+    Description: 1 active la recherche documentaire (RAG) et installe le modele d'embedding bge-m3.
+  RunnerToken:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: Jeton d'enregistrement d'un executeur GitHub (Settings > Actions > Runners > New self-hosted runner, valable 1 heure). Vide = pas d'executeur.
   LatestAmi:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
@@ -67,6 +77,7 @@ Resources:
           MODEL=${ModelName}
           ACCESS_CODE=${AccessCode}
           APP_IMAGE=llm-app:local
+          RAG=${Rag}
           ENV
           chown -R ec2-user:ec2-user /opt/llm
           cd /opt/llm
@@ -74,6 +85,22 @@ Resources:
           docker compose up -d
           until docker compose exec -T ollama ollama list; do sleep 2; done
           docker compose exec -T ollama ollama pull ${ModelName}
+          if [ "${Rag}" = "1" ]; then docker compose exec -T ollama ollama pull bge-m3; docker compose restart app; fi
+          # Executeur GitHub du pipeline, installe comme service pour ec2-user (pas de cle AWS chez GitHub)
+          set +x                                   # ne pas ecrire le jeton dans le journal
+          JETON='${RunnerToken}'
+          if [ -n "$JETON" ]; then
+            DEPOT=$(echo '${RepoUrl}' | sed 's|\.git$||')
+            VERSION=$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | grep -oP '"tag_name": "v\K[^"]+')
+            mkdir -p /home/ec2-user/actions-runner && cd /home/ec2-user/actions-runner
+            curl -fsSL -o runner.tgz https://github.com/actions/runner/releases/download/v$VERSION/actions-runner-linux-x64-$VERSION.tar.gz
+            tar xzf runner.tgz && rm runner.tgz
+            chown -R ec2-user:ec2-user /home/ec2-user/actions-runner
+            sudo -u ec2-user ./config.sh --unattended --url "$DEPOT" --token "$JETON" --name "llm-lab-$(hostname -s)" --replace
+            ./svc.sh install ec2-user
+            ./svc.sh start
+          fi
+          echo "llm-lab : installation terminee"
 
 Outputs:
   Url:
