@@ -175,7 +175,7 @@ function afficherMenu() {
 }
 function choisir(nom) {
   const change = nom !== modele;
-  modele = nom; stockage.ecrire('modele', nom);
+  modele = nom; stockage.ecrire('modele', nom); etat();
   $('menu').classList.remove('ouvert'); afficherMenu();
   if (change && historique.length) nouvelle();          // un nouveau modèle repart d'une conversation vide
   else if (!historique.length) accueil();
@@ -309,11 +309,12 @@ question.addEventListener('keydown', (e) => {
 async function etat() {
   try {
     const h = await (await fetch('/api/health')).json();
-    $('etat').textContent = `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` +
+    const nom = modele || h.modele, m = modeles.find(x => x.nom === nom);
+    $('etat').textContent = `version ${h.version} · ${nom}${nom !== h.modele ? ' (défaut : ' + h.modele + ')' : ''} · ${(m ? m.installe : h.modele_pret) ? 'modèle prêt' : 'modèle absent'}` +
       (h.rag ? ` · RAG ${h.embedding_pret ? 'prêt' : 'sans embedding'}` : '');
   } catch { $('etat').textContent = 'API injoignable'; }
 }
-chargerModeles();
+chargerModeles().then(etat);
 etat(); setInterval(etat, 15000);
 </script>
 </body>
