@@ -24,15 +24,46 @@ RAG_SEUIL = float(os.environ.get("RAG_SEUIL", "0.45"))      # similarité minima
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 
+# Modèles que l'utilisateur peut choisir dans l'interface, pour sa conversation.
+# Le modèle par défaut reste MODEL, fixé par le pipeline (deploy/modele.env) ; il est toujours proposé.
+# « rag » : utiliser ou non les documents de l'école (connaissances.md) avec ce modèle.
+CATALOGUE = json.loads(os.environ.get("MODELES_JSON") or json.dumps([
+    {"nom": "eps-assistant:v1", "libelle": "École (v1)",
+     "description": "Polytechnique Sousse : formations, frais, vie étudiante",
+     "rag": True,
+     "systeme": "Tu es l'assistant de Polytechnique Sousse (École Polytechnique de Sousse, Tunisie). "
+                "Réponds en français, de façon concise et exacte. Si tu ne connais pas une information, "
+                "dis-le et renvoie vers le service admission."},
+    {"nom": "ingenieurs-it-emploi:v2", "libelle": "Emploi IT (v2)",
+     "description": "Ingénieurs du numérique et marché de l'emploi, Tunisie et monde",
+     "rag": False,
+     "systeme": "Tu es un assistant spécialisé sur les ingénieurs du numérique et leur marché de l'emploi, "
+                "en Tunisie, au Maghreb, en Europe et dans le monde. Réponds dans la langue de la question, "
+                "en français ou en anglais, de façon concise, en citant la source et l'année des chiffres. "
+                "Si tu ne connais pas un chiffre, dis-le au lieu de l'inventer."},
+]))
+
+
+def profil(nom):
+    """Prompt système et usage du RAG pour un modèle autorisé ; le modèle par défaut garde SYSTEM_PROMPT."""
+    if nom == MODEL:
+        entree = next((m for m in CATALOGUE if m["nom"] == nom), {})
+        return SYSTEM, entree.get("rag", True)
+    for m in CATALOGUE:
+        if m["nom"] == nom:
+            return m["systeme"], m.get("rag", True)
+    raise HTTPException(422, "modèle non autorisé")
+
 
 class Conversation(BaseModel):
     messages: list[dict]
     rag: bool | None = None          # None : réglage du serveur ; False : sans recherche (comparaison)
+    modele: str | None = None        # None : modèle par défaut (MODEL) ; sinon un nom du CATALOGUE
 
 
-async def flux_ollama(messages):
+async def flux_ollama(messages, modele=None):
     """Produit le texte généré, morceau par morceau."""
-    corps = {"model": MODEL, "messages": messages, "stream": True}
+    corps = {"model": modele or MODEL, "messages": messages, "stream": True}
     async with httpx.AsyncClient(timeout=None) as client:
         async with client.stream("POST", f"{OLLAMA_URL}/api/chat", json=corps) as r:
             r.raise_for_status()
@@ -176,6 +207,21 @@ async def health():
     return etat
 
 
+@app.get("/api/modeles")
+async def modeles():
+    """Les modèles proposés dans l'interface, avec le modèle par défaut en premier."""
+    try:
+        installes = await modeles_installes()
+    except Exception:
+        installes = set()
+    liste = [{"nom": MODEL, "libelle": next((m["libelle"] for m in CATALOGUE if m["nom"] == MODEL), MODEL),
+              "description": next((m["description"] for m in CATALOGUE if m["nom"] == MODEL), "Modèle par défaut"),
+              "defaut": True, "installe": MODEL in installes}]
+    liste += [{"nom": m["nom"], "libelle": m["libelle"], "description": m["description"],
+               "defaut": False, "installe": m["nom"] in installes} for m in CATALOGUE if m["nom"] != MODEL]
+    return {"defaut": MODEL, "modeles": liste}
+
+
 @app.get("/api/recherche")
 async def recherche(q: str, k: int = 5, x_access_code: str = Header(default="")):
     """Montre les passages que la recherche trouve pour une question, avec leur similarité."""
@@ -190,8 +236,10 @@ async def recherche(q: str, k: int = 5, x_access_code: str = Header(default=""))
 async def chat(conv: Conversation, x_access_code: str = Header(default="")):
     verifier_code(x_access_code)
     messages = valider(conv.messages)
-    systeme, sources = SYSTEM, []
-    if RAG and conv.rag is not False:
+    modele = conv.modele or MODEL
+    systeme, avec_rag = profil(modele)
+    sources = []
+    if RAG and avec_rag and conv.rag is not False:
         question = next(m["content"] for m in reversed(messages) if m["role"] == "user")
         try:
             sources = [p for p in await rechercher(question) if p["score"] >= RAG_SEUIL]
@@ -204,14 +252,14 @@ async def chat(conv: Conversation, x_access_code: str = Header(default="")):
     async def generer():
         debut, n = time.time(), 0
         try:
-            async for morceau in flux_ollama(messages):
+            async for morceau in flux_ollama(messages, modele):
                 n += len(morceau)
                 yield morceau
         except httpx.HTTPError as e:
             yield f"\n[erreur du serveur de modèle : {type(e).__name__}]"
-        logging.info(json.dumps({"evenement": "chat", "version": VERSION, "modele": MODEL,
+        logging.info(json.dumps({"evenement": "chat", "version": VERSION, "modele": modele,
                                  "sources": [p["numero"] for p in sources],
                                  "caracteres": n, "duree_s": round(time.time() - debut, 1)}))
 
     entete = json.dumps([{k: p[k] for k in ("numero", "theme", "score", "texte")} for p in sources])
-    return StreamingResponse(generer(), media_type="text/plain; charset=utf-8", headers={"X-Sources": entete, "X-Modele": MODEL})
+    return StreamingResponse(generer(), media_type="text/plain; charset=utf-8", headers={"X-Sources": entete, "X-Modele": modele})
