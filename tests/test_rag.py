@@ -39,7 +39,7 @@ async def faux_plonger(textes):
 recu = {}
 
 
-async def faux_flux(messages):
+async def faux_flux(messages, modele=None):
     recu["messages"] = messages
     yield "ok"
 
