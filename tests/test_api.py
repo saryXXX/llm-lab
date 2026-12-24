@@ -57,3 +57,19 @@ def test_role_system_interdit_au_client():
 def test_message_trop_long():
     q = {"messages": [{"role": "user", "content": "x" * 4001}]}
     assert client.post("/api/chat", json=q, headers=BON).status_code == 422
+
+def test_liste_des_modeles():
+    r = client.get("/api/modeles").json()
+    assert r["defaut"] == main.MODEL and r["modeles"][0]["nom"] == main.MODEL
+
+
+def test_choix_du_modele():
+    autre = next(m["nom"] for m in main.CATALOGUE if m["nom"] != main.MODEL)
+    r = client.post("/api/chat", json=dict(Q, modele=autre), headers=BON)
+    assert r.status_code == 200 and r.headers["x-modele"] == autre and recu["modele"] == autre
+    assert recu["messages"][0]["content"] == main.profil(autre)[0]
+
+
+def test_modele_non_autorise():
+    r = client.post("/api/chat", json=dict(Q, modele="llama3.2:70b"), headers=BON)
+    assert r.status_code == 422
