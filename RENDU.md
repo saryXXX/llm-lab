@@ -187,3 +187,8 @@ Un **sélecteur de modèle** permet de choisir, pour la conversation, *Emploi IT
 - le modèle **par défaut** reste celui de `deploy/modele.env` : le pipeline, `/api/health` et les parties 5 à 7 sont inchangés. Le choix de l'utilisateur ne touche que sa conversation, sans redémarrage.
 
 Trois tests ont été ajoutés (`test_liste_des_modeles`, `test_choix_du_modele`, `test_modele_non_autorise`). Les commits intermédiaires n° 32 à 34 sont rouges : `tests/test_rag.py` contenait un second faux serveur qui n'acceptait pas le nouvel argument ; corrigé au commit suivant (n° 35, vert). Vérification sur l'instance : avec `"modele": "eps-assistant:v1"`, la question sur les frais reçoit « 7 849 DT par an… » et l'en-tête `x-modele: eps-assistant:v1`, alors que le modèle par défaut est `ingenieurs-it-emploi:v2`.
+
+![Accueil, thème clair](rendu/x-accueil-theme-clair.jpg)
+![Sélecteur de modèle](rendu/x-selecteur-de-modele.jpg)
+![Réponse de v2 dans l'interface (bonus B, point 4)](rendu/x-interface-v2-reponse.jpg)
+![Réponse de v1 choisie dans l'interface, avec ses sources](rendu/x-interface-v1-reponse-sources.jpg)
