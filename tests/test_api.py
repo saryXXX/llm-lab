@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 recu = {}
 
 
-async def faux_flux(messages):
-    recu["messages"] = messages
+async def faux_flux(messages, modele=None):
+    recu["messages"], recu["modele"] = messages, modele
     for morceau in ["Bon", "jour", " !"]:
         yield morceau
 
