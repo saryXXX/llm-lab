@@ -172,3 +172,18 @@ Remarque : lors d'une bascule, le script a retéléchargé v2 alors qu'il était
 5. Le notebook exécuté est dans `rendu/` (voir `rendu/LISEZMOI.md`). Les URL d'envoi S3 en ont été retirées avant le dépôt, car le dépôt est public.
 
 Chronologie : entraînement dans Colab (24 décembre 2026, vers 10 h 15–10 h 50), dépôt dans S3 à 11 h 02 (heure de Tunis, 10:02 UTC), commit de la partie 7 juste après.
+
+Complément tiré du notebook déposé dans `rendu/` : rappel moyen **27,7 % avant** l'entraînement (0/10) et **96,9 % après** (9/10) ; perte moyenne finale **0,002** à l'époque 6/6 (inférieure à 0,05).
+
+## Extension — Interface de discussion et choix du modèle par conversation
+
+Après l'évaluation, l'interface a été refaite dans l'esprit des assistants grand public (Claude, Gemini) : écran d'accueil avec questions suggérées, colonne de conversation centrée, réponses sans bulle avec avatar, zone de saisie arrondie qui s'agrandit, bouton Stop pendant la génération, boutons Copier et Régénérer, sources en pastilles, réglages (code d'accès gardé dans le navigateur, thème clair ou sombre), bouton « Nouveau ».
+
+Un **sélecteur de modèle** permet de choisir, pour la conversation, *Emploi IT (v2)* ou *École (v1)* :
+
+- `GET /api/modeles` liste les modèles autorisés (le modèle par défaut du pipeline en premier, avec l'état « installé ») ;
+- `POST /api/chat` accepte un champ `modele`, vérifié contre une liste blanche (`CATALOGUE` dans `app/main.py`) : un nom inconnu renvoie 422 ;
+- chaque modèle a son prompt système, et le RAG sur les documents de l'école n'est utilisé qu'avec le modèle de l'école ;
+- le modèle **par défaut** reste celui de `deploy/modele.env` : le pipeline, `/api/health` et les parties 5 à 7 sont inchangés. Le choix de l'utilisateur ne touche que sa conversation, sans redémarrage.
+
+Trois tests ont été ajoutés (`test_liste_des_modeles`, `test_choix_du_modele`, `test_modele_non_autorise`). Les commits intermédiaires n° 32 à 34 sont rouges : `tests/test_rag.py` contenait un second faux serveur qui n'acceptait pas le nouvel argument ; corrigé au commit suivant (n° 35, vert). Vérification sur l'instance : avec `"modele": "eps-assistant:v1"`, la question sur les frais reçoit « 7 849 DT par an… » et l'en-tête `x-modele: eps-assistant:v1`, alors que le modèle par défaut est `ingenieurs-it-emploi:v2`.
