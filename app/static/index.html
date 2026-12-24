@@ -3,43 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant de Sary</title>
+<title>Assistant de Sary Boukadida</title>
 <style>
-  :root { color-scheme: light dark; --bord: #8884; --accent: #0f766e; }
+  :root {
+    color-scheme: light dark;
+    --accent: #5b5bd6;            /* iris */
+    --accent-2: #0ea5a4;          /* lagon */
+    --fond: #f5f6fb; --surface: #ffffff; --texte: #1d2033; --doux: #6b6f86;
+    --bord: #e3e5f0; --user: #5b5bd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --accent: #8b8cf6; --accent-2: #2dd4bf; --fond: #12131a; --surface: #1b1d27; --texte: #e8e9f3; --doux: #9a9db5; --bord: #2a2d3b; --user: #6c6de2; }
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 "Trebuchet MS", sans-serif; display: flex; flex-direction: column; height: 100vh; }
-  header { padding: 12px 16px; border-bottom: 1px solid var(--bord); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--accent); color: #fff; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header h1 small { font-size: 13px; font-weight: 400; opacity: .8; margin-left: 8px; }
-  header input { background: #fff; color: #111; border: 0; }
-  #etat { font-size: 13px; opacity: .8; }
+  body { margin: 0; font: 16px/1.6 "Trebuchet MS", "Segoe UI", sans-serif; display: flex; flex-direction: column; height: 100vh; background: var(--fond); color: var(--texte); }
+  header { padding: 12px 20px; border-bottom: 1px solid var(--bord); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 2px 12px #0002; }
+  .logo { width: 36px; height: 36px; border-radius: 50%; background: #fff3; display: grid; place-items: center; font-weight: 700; font-size: 14px; letter-spacing: .5px; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 600; }
+  header h1 small { font-size: 13px; font-weight: 400; opacity: .85; margin-left: 8px; }
+  header input { background: #fff; color: #111; border: 0; border-radius: 999px; }
+  #etat { font-size: 12px; background: #fff2; padding: 4px 10px; border-radius: 999px; }
   #code { width: 150px; }
-  main { flex: 1; overflow-y: auto; padding: 16px; max-width: 800px; width: 100%; margin: 0 auto; }
-  .msg { padding: 10px 14px; border-radius: 18px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px #0002; }
-  .user { background: var(--accent); color: #fff; margin-left: 15%; border-bottom-right-radius: 4px; }
-  .assistant { border: 1px solid var(--bord); margin-right: 15%; background: #8881; border-bottom-left-radius: 4px; }
-  .mesure { font-size: 12px; opacity: .7; margin: -4px 0 8px 4px; }
-  .sources { font-size: 12px; opacity: .85; margin: -4px 0 8px 4px; }
+  main { flex: 1; overflow-y: auto; padding: 24px 16px; max-width: 780px; width: 100%; margin: 0 auto; }
+  .msg { padding: 12px 16px; border-radius: 18px; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px #0002; }
+  .user { background: var(--user); color: #fff; margin-left: 20%; border-bottom-right-radius: 4px; }
+  .assistant { border: 1px solid var(--bord); margin-right: 12%; background: var(--surface); border-bottom-left-radius: 4px; position: relative; padding-left: 48px; }
+  .assistant::before { content: "SB"; position: absolute; left: 10px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .mesure { font-size: 12px; color: var(--doux); margin: -4px 0 8px 8px; }
+  .sources { font-size: 12px; color: var(--doux); margin: -4px 0 8px 8px; }
   .sources span { border-bottom: 1px dotted currentColor; cursor: help; margin-right: 10px; }
-  form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--bord); max-width: 800px; width: 100%; margin: 0 auto; }
+  form { display: flex; gap: 8px; align-items: flex-end; padding: 10px 10px 10px 18px; margin: 0 auto 10px; max-width: 780px; width: calc(100% - 32px); background: var(--surface); border: 1px solid var(--bord); border-radius: 24px; box-shadow: 0 4px 18px #0001; }
+  form:focus-within { border-color: var(--accent); }
   textarea, input { font: inherit; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: transparent; color: inherit; }
-  textarea { flex: 1; resize: none; height: 46px; }
-  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  textarea { flex: 1; resize: none; height: 46px; border: 0; outline: none; padding: 10px 0; }
+  button { font: inherit; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  button:hover { filter: brightness(1.08); }
   button:disabled { opacity: .5; cursor: default; }
-  footer { text-align: center; font-size: 12px; opacity: .7; padding: 0 16px 10px; }
-  @media (prefers-color-scheme: dark) { :root { --accent: #14b8a6; } }
+  footer { text-align: center; font-size: 12px; color: var(--doux); padding: 0 16px 10px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Assistant de Sary <small>les ingénieurs du numérique et leur marché de l'emploi</small></h1>
+  <div class="logo">SB</div>
+  <h1>Sary Boukadida <small>l'assistant des ingénieurs du numérique et de leur marché de l'emploi</small></h1>
   <span id="etat">connexion…</span>
   <input id="code" type="password" placeholder="Code d'accès" autocomplete="off">
 </header>
 <main id="fil"></main>
 <form id="saisie">
-  <textarea id="question" placeholder="Posez une question…" required></textarea>
-  <button id="envoyer">Envoyer</button>
+  <textarea id="question" placeholder="Posez une question sur les ingénieurs IT et l'emploi…" required></textarea>
+  <button id="envoyer">Envoyer ↑</button>
 </form>
 <footer>Sary Boukadida · École Polytechnique de Sousse · assistant LLM déployé sur AWS par CI/CD</footer>
 <script>
