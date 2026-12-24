@@ -6,96 +6,257 @@
 <title>Assistant de Sary Boukadida</title>
 <style>
   :root {
-    color-scheme: light dark;
-    --accent: #5b5bd6;            /* iris */
-    --accent-2: #0ea5a4;          /* lagon */
-    --fond: #f5f6fb; --surface: #ffffff; --texte: #1d2033; --doux: #6b6f86;
-    --bord: #e3e5f0; --user: #5b5bd6;
+    color-scheme: light;
+    --accent: #5b5bd6; --accent-2: #0ea5a4;
+    --fond: #f7f7fb; --surface: #ffffff; --surface-2: #f0f0f7; --texte: #1c1e2e; --doux: #6b6f86;
+    --bord: #e4e5ef; --user: #ebeafd; --ombre: 0 8px 30px #1c1e2e14;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --accent: #8b8cf6; --accent-2: #2dd4bf; --fond: #12131a; --surface: #1b1d27; --texte: #e8e9f3; --doux: #9a9db5; --bord: #2a2d3b; --user: #6c6de2; }
+  :root[data-theme="sombre"] {
+    color-scheme: dark;
+    --accent: #8f90f7; --accent-2: #2dd4bf;
+    --fond: #121319; --surface: #1b1c25; --surface-2: #23242f; --texte: #e9eaf4; --doux: #9a9db5;
+    --bord: #2c2e3c; --user: #2b2b4a; --ombre: 0 8px 30px #0006;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.6 "Trebuchet MS", "Segoe UI", sans-serif; display: flex; flex-direction: column; height: 100vh; background: var(--fond); color: var(--texte); }
-  header { padding: 12px 20px; border-bottom: 1px solid var(--bord); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: linear-gradient(120deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 2px 12px #0002; }
-  .logo { width: 36px; height: 36px; border-radius: 50%; background: #fff3; display: grid; place-items: center; font-weight: 700; font-size: 14px; letter-spacing: .5px; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 600; }
-  header h1 small { font-size: 13px; font-weight: 400; opacity: .85; margin-left: 8px; }
-  header input { background: #fff; color: #111; border: 0; border-radius: 999px; }
-  #etat { font-size: 12px; background: #fff2; padding: 4px 10px; border-radius: 999px; }
-  #code { width: 150px; }
-  main { flex: 1; overflow-y: auto; padding: 24px 16px; max-width: 780px; width: 100%; margin: 0 auto; }
-  .msg { padding: 12px 16px; border-radius: 18px; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: 0 1px 3px #0002; }
-  .user { background: var(--user); color: #fff; margin-left: 20%; border-bottom-right-radius: 4px; }
-  .assistant { border: 1px solid var(--bord); margin-right: 12%; background: var(--surface); border-bottom-left-radius: 4px; position: relative; padding-left: 48px; }
-  .assistant::before { content: "SB"; position: absolute; left: 10px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
-  .mesure { font-size: 12px; color: var(--doux); margin: -4px 0 8px 8px; }
-  .sources { font-size: 12px; color: var(--doux); margin: -4px 0 8px 8px; }
-  .sources span { border-bottom: 1px dotted currentColor; cursor: help; margin-right: 10px; }
-  form { display: flex; gap: 8px; align-items: flex-end; padding: 10px 10px 10px 18px; margin: 0 auto 10px; max-width: 780px; width: calc(100% - 32px); background: var(--surface); border: 1px solid var(--bord); border-radius: 24px; box-shadow: 0 4px 18px #0001; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 16px/1.65 "Segoe UI", "Trebuchet MS", system-ui, sans-serif; background: var(--fond); color: var(--texte);
+         display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* ---------- Barre du haut ---------- */
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; position: relative; z-index: 5; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+          color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; white-space: nowrap; }
+  header h1 small { display: block; font-size: 11.5px; font-weight: 400; color: var(--doux); }
+  .espace { flex: 1; }
+  .icone { background: none; border: 1px solid transparent; border-radius: 10px; padding: 7px 10px; color: var(--doux); }
+  .icone:hover { background: var(--surface-2); color: var(--texte); }
+  #etat { font-size: 12px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; }
+
+  /* Sélecteur de modèle */
+  .selecteur { position: relative; }
+  .choix { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--bord);
+           border-radius: 999px; padding: 6px 12px 6px 10px; font-size: 14px; font-weight: 600; }
+  .choix:hover { border-color: var(--accent); }
+  .point { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); }
+  .menu { position: absolute; top: calc(100% + 6px); left: 0; min-width: 300px; background: var(--surface); border: 1px solid var(--bord);
+          border-radius: 14px; box-shadow: var(--ombre); padding: 6px; display: none; }
+  .menu.ouvert { display: block; }
+  .option { display: flex; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-radius: 10px; padding: 9px 10px; }
+  .option:hover { background: var(--surface-2); }
+  .option b { display: block; font-size: 14px; }
+  .option span { font-size: 12.5px; color: var(--doux); line-height: 1.35; }
+  .option div { line-height: 1.4; }
+  .option .coche { margin-left: auto; color: var(--accent); visibility: hidden; }
+  .option.actif .coche { visibility: visible; }
+  .option[disabled] { opacity: .45; cursor: default; }
+
+  /* Panneau des réglages */
+  .panneau { position: absolute; right: 16px; top: calc(100% - 2px); width: 290px; background: var(--surface); border: 1px solid var(--bord);
+             border-radius: 14px; box-shadow: var(--ombre); padding: 14px; display: none; }
+  .panneau.ouvert { display: block; }
+  .panneau label { display: block; font-size: 13px; color: var(--doux); margin: 0 0 6px; }
+  .panneau input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 10px; background: var(--fond); color: inherit; }
+  .panneau .ligne { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 14px; }
+  .panneau .note { font-size: 12px; color: var(--doux); margin-top: 6px; }
+
+  /* ---------- Conversation ---------- */
+  main { flex: 1; overflow-y: auto; }
+  #fil { max-width: 780px; margin: 0 auto; padding: 8px 20px 24px; }
+  .accueil { text-align: center; padding: 9vh 0 0; }
+  .accueil h2 { font-size: 30px; font-weight: 600; margin: 0 0 6px;
+                background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .accueil p { color: var(--doux); margin: 0 0 26px; }
+  .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; text-align: left; }
+  .suggestion { background: var(--surface); border: 1px solid var(--bord); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+  .suggestion:hover { border-color: var(--accent); box-shadow: var(--ombre); }
+
+  .tour { margin: 18px 0; }
+  .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user { margin-left: auto; width: fit-content; max-width: 80%; background: var(--user); padding: 10px 16px; border-radius: 20px 20px 6px 20px; }
+  .assistant { display: flex; gap: 12px; }
+  .assistant .avatar { width: 28px; height: 28px; flex: none; border-radius: 8px; margin-top: 2px;
+                       background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .assistant .corps { flex: 1; min-width: 0; }
+  .assistant .texte { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .attente::after { content: "●"; animation: battre 1s infinite; color: var(--accent); }
+  @keyframes battre { 50% { opacity: .2; } }
+  .erreur { color: #d14343; }
+  .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--doux); }
+  .pied .mesure { margin-right: 6px; }
+  .pied button { background: none; border: 1px solid var(--bord); border-radius: 8px; padding: 2px 8px; font-size: 12px; color: var(--doux); }
+  .pied button:hover { color: var(--texte); border-color: var(--doux); }
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sources span { font-size: 12px; background: var(--surface-2); border: 1px solid var(--bord); border-radius: 999px; padding: 2px 10px; cursor: help; }
+
+  /* ---------- Zone de saisie ---------- */
+  .bas { padding: 0 16px 10px; }
+  form { max-width: 780px; margin: 0 auto; background: var(--surface); border: 1px solid var(--bord); border-radius: 26px;
+         box-shadow: var(--ombre); padding: 10px 10px 10px 20px; display: flex; align-items: flex-end; gap: 8px; }
   form:focus-within { border-color: var(--accent); }
-  textarea, input { font: inherit; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; background: transparent; color: inherit; }
-  textarea { flex: 1; resize: none; height: 46px; border: 0; outline: none; padding: 10px 0; }
-  button { font: inherit; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
-  button:hover { filter: brightness(1.08); }
-  button:disabled { opacity: .5; cursor: default; }
-  footer { text-align: center; font-size: 12px; color: var(--doux); padding: 0 16px 10px; }
+  textarea { flex: 1; resize: none; border: 0; outline: none; background: transparent; color: inherit; font: inherit;
+             padding: 8px 0; max-height: 200px; height: 42px; }
+  #envoyer { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 18px; font-weight: 700; }
+  #envoyer:disabled { opacity: .35; cursor: default; }
+  #envoyer.stop { background: var(--texte); color: var(--fond); font-size: 13px; }
+  footer { text-align: center; font-size: 11.5px; color: var(--doux); padding: 6px 0 0; }
+  @media (max-width: 640px) { #etat { display: none; } header h1 small { display: none; } }
 </style>
 </head>
 <body>
 <header>
   <div class="logo">SB</div>
-  <h1>Sary Boukadida <small>l'assistant des ingénieurs du numérique et de leur marché de l'emploi</small></h1>
+  <h1>Sary Boukadida <small>Assistant IA · Polytechnique Sousse</small></h1>
+  <div class="selecteur">
+    <button class="choix" id="choix" type="button" aria-haspopup="true"><span class="point"></span><span id="choix-nom">Modèle…</span> ▾</button>
+    <div class="menu" id="menu" role="menu"></div>
+  </div>
+  <div class="espace"></div>
   <span id="etat">connexion…</span>
-  <input id="code" type="password" placeholder="Code d'accès" autocomplete="off">
+  <button class="icone" id="nouveau" type="button" title="Nouvelle conversation">＋ Nouveau</button>
+  <button class="icone" id="reglages" type="button" title="Réglages">⚙</button>
+  <div class="panneau" id="panneau">
+    <label for="code">Code d'accès</label>
+    <input id="code" type="password" placeholder="Code d'accès" autocomplete="off">
+    <div class="note">Gardé seulement dans ce navigateur.</div>
+    <div class="ligne"><span>Thème sombre</span><input id="theme" type="checkbox" style="width:auto"></div>
+  </div>
 </header>
-<main id="fil"></main>
-<form id="saisie">
-  <textarea id="question" placeholder="Posez une question sur les ingénieurs IT et l'emploi…" required></textarea>
-  <button id="envoyer">Envoyer ↑</button>
-</form>
-<footer>Sary Boukadida · École Polytechnique de Sousse · assistant LLM déployé sur AWS par CI/CD</footer>
+
+<main id="defile"><div id="fil"></div></main>
+
+<div class="bas">
+  <form id="saisie">
+    <textarea id="question" rows="1" placeholder="Posez votre question…"></textarea>
+    <button id="envoyer" title="Envoyer" aria-label="Envoyer">↑</button>
+  </form>
+  <footer>Sary Boukadida · École Polytechnique de Sousse · modèles affinés déployés sur AWS par CI/CD · les réponses peuvent contenir des erreurs</footer>
+</div>
+
 <script>
-const fil = document.getElementById('fil'), form = document.getElementById('saisie');
-const question = document.getElementById('question'), bouton = document.getElementById('envoyer');
-const historique = [];
+const $ = (id) => document.getElementById(id);
+const fil = $('fil'), defile = $('defile'), form = $('saisie'), question = $('question'), bouton = $('envoyer');
+const stockage = { lire(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                   ecrire(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let historique = [], modeles = [], modele = null, controleur = null;
 
-function bulle(role, texte) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + role; d.textContent = texte;
-  fil.appendChild(d); fil.scrollTop = fil.scrollHeight;
-  return d;
+const SUGGESTIONS = {
+  'ingenieurs-it-emploi:v2': ["Combien d'ingénieurs quittent la Tunisie chaque année ?", "Quels sont les métiers du numérique les plus demandés en Tunisie ?",
+                              "How many ICT specialists does the EU employ?", "Quels domaines de l'ingénierie informatique progressent ?"],
+  'eps-assistant:v1': ["Combien coûte le cycle ingénieur ?", "Quels sont les parcours du génie informatique ?",
+                       "Où se trouve l'école ?", "Y a-t-il un club de robotique ?"],
+};
+
+// ---------- Thème et code ----------
+const theme = stockage.lire('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair');
+document.documentElement.dataset.theme = theme;
+$('theme').checked = theme === 'sombre';
+$('theme').onchange = (e) => { const t = e.target.checked ? 'sombre' : 'clair'; document.documentElement.dataset.theme = t; stockage.ecrire('theme', t); };
+$('code').value = stockage.lire('code') || '';
+$('code').oninput = (e) => stockage.ecrire('code', e.target.value);
+$('reglages').onclick = (e) => { e.stopPropagation(); $('panneau').classList.toggle('ouvert'); $('menu').classList.remove('ouvert'); };
+
+// ---------- Modèles ----------
+function libelle(nom) { const m = modeles.find(x => x.nom === nom); return m ? m.libelle : nom; }
+function afficherMenu() {
+  $('menu').replaceChildren(...modeles.map(m => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'option' + (m.nom === modele ? ' actif' : ''); b.disabled = !m.installe;
+    const t = document.createElement('div');
+    const n = document.createElement('b'); n.textContent = m.libelle + (m.defaut ? ' · par défaut' : '');
+    const d = document.createElement('span'); d.textContent = m.installe ? m.description : 'pas installé sur le serveur';
+    const c = document.createElement('span'); c.className = 'coche'; c.textContent = '✓';
+    t.append(n, d); b.append(t, c);
+    b.onclick = () => choisir(m.nom);
+    return b;
+  }));
+  $('choix-nom').textContent = libelle(modele);
 }
-
-async function etat() {
+function choisir(nom) {
+  const change = nom !== modele;
+  modele = nom; stockage.ecrire('modele', nom);
+  $('menu').classList.remove('ouvert'); afficherMenu();
+  if (change && historique.length) nouvelle();          // un nouveau modèle repart d'une conversation vide
+  else if (!historique.length) accueil();
+}
+$('choix').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('ouvert'); $('panneau').classList.remove('ouvert'); };
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.menu')) $('menu').classList.remove('ouvert');
+  if (!e.target.closest('.panneau')) $('panneau').classList.remove('ouvert');
+});
+async function chargerModeles() {
   try {
-    const h = await (await fetch('/api/health')).json();
-    document.getElementById('etat').textContent =
-      `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` +
-      (h.rag ? ` · RAG ${h.embedding_pret ? 'prêt' : 'sans embedding'}` : '');
-  } catch { document.getElementById('etat').textContent = 'API injoignable'; }
+    const r = await (await fetch('/api/modeles')).json();
+    modeles = r.modeles;
+    const memo = stockage.lire('modele');
+    modele = modeles.some(m => m.nom === memo && m.installe) ? memo : r.defaut;
+  } catch { modeles = []; modele = null; }
+  afficherMenu(); if (!historique.length) accueil();
 }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const texte = question.value.trim();
-  if (!texte) return;
-  question.value = ''; bouton.disabled = true;
+// ---------- Affichage ----------
+function enBas() { defile.scrollTop = defile.scrollHeight; }
+function accueil() {
+  const a = document.createElement('div'); a.className = 'accueil';
+  const h = document.createElement('h2'); h.textContent = 'Bonjour, comment puis-je vous aider ?';
+  const p = document.createElement('p');
+  p.textContent = modele === 'eps-assistant:v1' ? "Je réponds sur Polytechnique Sousse : formations, frais, vie étudiante."
+    : "Je réponds sur les ingénieurs du numérique et leur marché de l'emploi, en Tunisie, au Maghreb, en Europe et dans le monde.";
+  const g = document.createElement('div'); g.className = 'suggestions';
+  for (const s of SUGGESTIONS[modele] || SUGGESTIONS['ingenieurs-it-emploi:v2']) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'suggestion'; b.textContent = s;
+    b.onclick = () => { question.value = s; envoyer(); };
+    g.appendChild(b);
+  }
+  a.append(h, p, g); fil.replaceChildren(a);
+}
+function bulleUtilisateur(texte) {
+  const t = document.createElement('div'); t.className = 'tour';
+  const d = document.createElement('div'); d.className = 'msg user'; d.textContent = texte;
+  t.appendChild(d); fil.appendChild(t); enBas();
+}
+function bulleAssistant() {
+  const t = document.createElement('div'); t.className = 'tour';
+  const a = document.createElement('div'); a.className = 'msg assistant';
+  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'SB';
+  const c = document.createElement('div'); c.className = 'corps';
+  const x = document.createElement('div'); x.className = 'texte attente';
+  c.appendChild(x); a.append(av, c); t.appendChild(a); fil.appendChild(t); enBas();
+  return { corps: c, texte: x };
+}
+function nouvelle() {
+  if (controleur) controleur.abort();
+  historique = []; accueil(); question.focus();
+}
+$('nouveau').onclick = nouvelle;
+
+// ---------- Envoi ----------
+function occupe(oui) {
+  bouton.classList.toggle('stop', oui); bouton.textContent = oui ? '■' : '↑';
+  bouton.title = oui ? 'Arrêter' : 'Envoyer';
+}
+async function envoyer(texteImpose) {
+  const texte = (texteImpose ?? question.value).trim();
+  if (!texte || controleur) return;
+  if (!historique.length) fil.replaceChildren();
+  question.value = ''; ajuster();
   historique.push({ role: 'user', content: texte });
-  bulle('user', texte);
-  const sortie = bulle('assistant', '…');
+  bulleUtilisateur(texte);
+  const { corps, texte: sortie } = bulleAssistant();
   const debut = performance.now();
   let reponse = '';
+  controleur = new AbortController(); occupe(true);
   try {
     const r = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-access-code': document.getElementById('code').value },
-      body: JSON.stringify({ messages: historique.slice(-20) }),
+      method: 'POST', signal: controleur.signal,
+      headers: { 'content-type': 'application/json', 'x-access-code': $('code').value },
+      body: JSON.stringify({ messages: historique.slice(-20), modele }),
     });
     if (!r.ok) {
       let detail = '';
       try { const d = (await r.json()).detail; detail = typeof d === 'string' ? d : ''; } catch {}
-      throw new Error(r.status === 401 ? "code d'accès invalide" : (detail || 'erreur ' + r.status));
+      throw new Error(r.status === 401 ? "code d'accès invalide : ouvrez ⚙ en haut à droite" : (detail || 'erreur ' + r.status));
     }
     let sources = [];
     try { sources = JSON.parse(r.headers.get('x-sources') || '[]'); } catch {}
@@ -104,36 +265,55 @@ form.addEventListener('submit', async (e) => {
       const { done, value } = await lecteur.read();
       if (done) break;
       reponse += decodeur.decode(value, { stream: true });
-      sortie.textContent = reponse; fil.scrollTop = fil.scrollHeight;
+      sortie.classList.remove('attente'); sortie.textContent = reponse; enBas();
     }
     historique.push({ role: 'assistant', content: reponse });
     const s = (performance.now() - debut) / 1000;
-    const m = document.createElement('div');
-    m.className = 'mesure';
+    const pied = document.createElement('div'); pied.className = 'pied';
+    const m = document.createElement('span'); m.className = 'mesure';
     m.textContent = `${s.toFixed(1)} s · ${(reponse.length / s).toFixed(0)} caractères/s · ${r.headers.get('x-modele') || ''}`;
-    fil.appendChild(m);
+    const copier = document.createElement('button'); copier.type = 'button'; copier.textContent = 'Copier';
+    copier.onclick = async () => { try { await navigator.clipboard.writeText(reponse); copier.textContent = 'Copié ✓'; } catch {} };
+    const refaire = document.createElement('button'); refaire.type = 'button'; refaire.textContent = 'Régénérer';
+    refaire.onclick = () => { if (controleur) return; historique.splice(-2, 2); corps.closest('.tour').previousSibling.remove(); corps.closest('.tour').remove(); envoyer(texte); };
+    pied.append(m, copier, refaire); corps.appendChild(pied);
     if (sources.length) {
-      const src = document.createElement('div');
-      src.className = 'sources';
-      src.append('Sources : ');
+      const src = document.createElement('div'); src.className = 'sources';
       for (const p of sources) {
         const e = document.createElement('span');
-        e.textContent = `[${p.numero}] ${p.theme} (${p.score.toFixed(2)})`;
-        e.title = p.texte;
+        e.textContent = `[${p.numero}] ${p.theme} · ${p.score.toFixed(2)}`; e.title = p.texte;
         src.appendChild(e);
       }
-      fil.appendChild(src); fil.scrollTop = fil.scrollHeight;
+      corps.appendChild(src);
     }
+    enBas();
   } catch (err) {
-    sortie.textContent = 'Échec : ' + err.message;
-    historique.pop();
+    sortie.classList.remove('attente');
+    if (!sortie.isConnected) { controleur = null; occupe(false); return; }   // conversation effacée entre-temps
+    if (err.name === 'AbortError') {
+      if (reponse) historique.push({ role: 'assistant', content: reponse }); else historique.pop();
+      sortie.textContent = reponse || '(réponse arrêtée)';
+    } else {
+      sortie.classList.add('erreur'); sortie.textContent = 'Échec : ' + err.message; historique.pop();
+    }
   }
-  bouton.disabled = false; question.focus();
-});
+  controleur = null; occupe(false); question.focus();
+}
+form.addEventListener('submit', (e) => { e.preventDefault(); if (controleur) controleur.abort(); else envoyer(); });
+function ajuster() { question.style.height = '42px'; question.style.height = Math.min(question.scrollHeight, 200) + 'px'; }
+question.addEventListener('input', ajuster);
 question.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!controleur) form.requestSubmit(); }
 });
-bulle('assistant', "Bonjour ! Je réponds à vos questions sur les ingénieurs du numérique et leur marché de l'emploi, en Tunisie, au Maghreb, en Europe et dans le monde (en français ou en anglais). Saisissez votre code d'accès en haut à droite, puis posez votre question.");
+
+async function etat() {
+  try {
+    const h = await (await fetch('/api/health')).json();
+    $('etat').textContent = `version ${h.version} · ${h.modele} · ${h.modele_pret ? 'modèle prêt' : 'modèle absent'}` +
+      (h.rag ? ` · RAG ${h.embedding_pret ? 'prêt' : 'sans embedding'}` : '');
+  } catch { $('etat').textContent = 'API injoignable'; }
+}
+chargerModeles();
 etat(); setInterval(etat, 15000);
 </script>
 </body>
